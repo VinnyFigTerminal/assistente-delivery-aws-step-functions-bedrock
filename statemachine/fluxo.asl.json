@@ -1,0 +1,78 @@
+{
+  "Comment": "Fluxo demonstrativo de pedido de delivery",
+  "StartAt": "Validar pedido",
+  "States": {
+    "Validar pedido": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${FunctionArn}",
+        "Payload": {"action": "validate", "order.$": "$.order"}
+      },
+      "ResultPath": "$.validation",
+      "Next": "Pedido válido?"
+    },
+    "Pedido válido?": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.validation.Payload.valid", "BooleanEquals": true, "Next": "Autorizar pagamento"}],
+      "Default": "Pedido inválido"
+    },
+    "Pedido inválido": {"Type": "Fail", "Error": "InvalidOrder", "Cause": "Confira os dados do pedido."},
+    "Autorizar pagamento": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${FunctionArn}",
+        "Payload": {"action": "payment", "order.$": "$.order"}
+      },
+      "ResultPath": "$.payment",
+      "Next": "Pagamento aprovado?"
+    },
+    "Pagamento aprovado?": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.payment.Payload.approved", "BooleanEquals": true, "Next": "Preparar pedido"}],
+      "Default": "Pagamento recusado"
+    },
+    "Pagamento recusado": {"Type": "Fail", "Error": "PaymentDeclined", "Cause": "Autorização demonstrativa recusada."},
+    "Preparar pedido": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${FunctionArn}",
+        "Payload": {"action": "status", "status": "Em preparo", "order.$": "$.order"}
+      },
+      "ResultPath": "$.preparation",
+      "Next": "Saiu para entrega"
+    },
+    "Saiu para entrega": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${FunctionArn}",
+        "Payload": {"action": "status", "status": "Saiu para entrega", "order.$": "$.order"}
+      },
+      "ResultPath": "$.delivery",
+      "Next": "Entrega demonstrativa"
+    },
+    "Entrega demonstrativa": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${FunctionArn}",
+        "Payload": {"action": "status", "status": "Entregue (demonstração)", "order.$": "$.order"}
+      },
+      "ResultPath": "$.completion",
+      "Next": "Personalizar mensagem"
+    },
+    "Personalizar mensagem": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${FunctionArn}",
+        "Payload": {"action": "message", "order.$": "$.order", "status": "Entregue (demonstração)"}
+      },
+      "ResultPath": "$.assistant",
+      "End": true
+    }
+  }
+}

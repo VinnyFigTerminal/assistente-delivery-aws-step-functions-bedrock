@@ -1,0 +1,8 @@
+{
+  "order": {
+    "id": "PED-001",
+    "customer": "Ana",
+    "items": ["pizza margherita", "suco de laranja"],
+    "payment_method": "demo_approved"
+  }
+}
